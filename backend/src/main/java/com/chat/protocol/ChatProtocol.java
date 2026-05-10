@@ -12,6 +12,8 @@ public class ChatProtocol {
     
     public static final String DELIMITER = "|";
     public static final String LINE_END = "\n";
+    public static final String NEWLINE_ESCAPE = "\\n";
+    public static final String BACKSLASH_ESCAPE = "\\\\";
     
     /**
      * 将Message对象编码为协议字符串
@@ -19,10 +21,13 @@ public class ChatProtocol {
      * @return 协议格式字符串
      */
     public static String encode(Message message) {
+        String escapedContent = message.getContent()
+                .replace("\\", BACKSLASH_ESCAPE)
+                .replace("\n", NEWLINE_ESCAPE);
         return String.join(DELIMITER,
                 message.getMessageType().name(),
                 message.getSender(),
-                message.getContent()) + LINE_END;
+                escapedContent) + LINE_END;
     }
     
     /**
@@ -35,7 +40,6 @@ public class ChatProtocol {
             return null;
         }
         
-        // 移除末尾换行符
         String trimmed = data.trim();
         String[] parts = trimmed.split("\\|", 3);
         
@@ -46,6 +50,8 @@ public class ChatProtocol {
         MessageType type = MessageType.fromString(parts[0]);
         String sender = parts[1];
         String content = parts.length > 2 ? parts[2] : "";
+        content = content.replace(NEWLINE_ESCAPE, "\n")
+                         .replace(BACKSLASH_ESCAPE, "\\");
         
         return new Message(type, sender, content);
     }
