@@ -28,7 +28,7 @@ public class ClientHandler {
     private final SocketChannel channel;
     private final SelectionKey key;
     private final ChatRoom chatRoom;
-    private final ByteBuffer readBuffer;
+    private ByteBuffer readBuffer;
     private final Queue<ByteBuffer> writeQueue;
     
     private String username;
@@ -52,18 +52,36 @@ public class ClientHandler {
     public boolean read() {
         try {
             readBuffer.clear();
-            int bytesRead = channel.read(readBuffer);
             
-            if (bytesRead == -1) {
-                return false; // 客户端关闭连接
+            while (true) {
+                if (!readBuffer.hasRemaining()) {
+                    ByteBuffer newBuffer = ByteBuffer.allocate(readBuffer.capacity() * 2);
+                    readBuffer.flip();
+                    newBuffer.put(readBuffer);
+                    readBuffer = newBuffer;
+                }
+                
+                int bytesRead = channel.read(readBuffer);
+                
+                if (bytesRead == -1) {
+                    if (readBuffer.position() > 0) {
+                        readBuffer.flip();
+                        String data = StandardCharsets.UTF_8.decode(readBuffer).toString();
+                        messageBuffer.append(data);
+                        processMessages();
+                    }
+                    return false;
+                }
+                
+                if (bytesRead == 0) {
+                    break;
+                }
             }
             
-            if (bytesRead > 0) {
+            if (readBuffer.position() > 0) {
                 readBuffer.flip();
                 String data = StandardCharsets.UTF_8.decode(readBuffer).toString();
                 messageBuffer.append(data);
-                
-                // 解析完整消息
                 processMessages();
             }
             return true;
