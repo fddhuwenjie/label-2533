@@ -51,22 +51,33 @@ public class ClientHandler {
      */
     public boolean read() {
         try {
-            readBuffer.clear();
-            int bytesRead = channel.read(readBuffer);
+            boolean hasMoreData = true;
+            boolean connectionClosed = false;
             
-            if (bytesRead == -1) {
-                return false; // 客户端关闭连接
-            }
-            
-            if (bytesRead > 0) {
-                readBuffer.flip();
-                String data = StandardCharsets.UTF_8.decode(readBuffer).toString();
-                messageBuffer.append(data);
+            while (hasMoreData) {
+                readBuffer.clear();
+                int bytesRead = channel.read(readBuffer);
                 
-                // 解析完整消息
-                processMessages();
+                if (bytesRead == -1) {
+                    connectionClosed = true;
+                    break;
+                }
+                
+                if (bytesRead > 0) {
+                    readBuffer.flip();
+                    String data = StandardCharsets.UTF_8.decode(readBuffer).toString();
+                    messageBuffer.append(data);
+                    
+                    // 解析完整消息
+                    processMessages();
+                }
+                
+                if (bytesRead < readBuffer.capacity()) {
+                    hasMoreData = false;
+                }
             }
-            return true;
+            
+            return !connectionClosed;
         } catch (IOException e) {
             logger.error("Read error for {}: {}", username, e.getMessage());
             return false;

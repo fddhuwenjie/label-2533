@@ -19,10 +19,14 @@ public class ChatProtocol {
      * @return 协议格式字符串
      */
     public static String encode(Message message) {
+        String content = message.getContent();
+        if (content != null) {
+            content = content.replace("\\", "\\\\").replace("\n", "\\n");
+        }
         return String.join(DELIMITER,
                 message.getMessageType().name(),
                 message.getSender(),
-                message.getContent()) + LINE_END;
+                content != null ? content : "") + LINE_END;
     }
     
     /**
@@ -46,6 +50,10 @@ public class ChatProtocol {
         MessageType type = MessageType.fromString(parts[0]);
         String sender = parts[1];
         String content = parts.length > 2 ? parts[2] : "";
+        
+        if (content != null && !content.isEmpty()) {
+            content = content.replace("\\n", "\n").replace("\\\\", "\\");
+        }
         
         return new Message(type, sender, content);
     }
