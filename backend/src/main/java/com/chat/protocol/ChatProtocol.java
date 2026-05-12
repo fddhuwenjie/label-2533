@@ -19,10 +19,11 @@ public class ChatProtocol {
      * @return 协议格式字符串
      */
     public static String encode(Message message) {
+        String escapedContent = message.getContent().replace("\\", "\\\\").replace("\n", "\\n");
         return String.join(DELIMITER,
                 message.getMessageType().name(),
                 message.getSender(),
-                message.getContent()) + LINE_END;
+                escapedContent) + LINE_END;
     }
     
     /**
@@ -35,9 +36,7 @@ public class ChatProtocol {
             return null;
         }
         
-        // 移除末尾换行符
-        String trimmed = data.trim();
-        String[] parts = trimmed.split("\\|", 3);
+        String[] parts = data.split("\\|", 3);
         
         if (parts.length < 2) {
             return null;
@@ -47,7 +46,9 @@ public class ChatProtocol {
         String sender = parts[1];
         String content = parts.length > 2 ? parts[2] : "";
         
-        return new Message(type, sender, content);
+        String unescapedContent = content.replace("\\n", "\n").replace("\\\\", "\\");
+        
+        return new Message(type, sender, unescapedContent);
     }
     
     /**
